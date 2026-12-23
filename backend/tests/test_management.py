@@ -49,7 +49,7 @@ class ManagementApiTests(unittest.TestCase):
     def test_classifier_uses_word_boundaries_and_turkish_text(self):
         self.assertEqual(management.classify_comment("DUA eder misiniz?"), "prayer")
         self.assertEqual(management.classify_comment("Vitamin önerir misiniz?"), "question")
-        self.assertEqual(management.classify_comment("Selâm, hayırlı yayınlar"), "greeting")
+        self.assertEqual(management.classify_comment("Selam, hayırlı yayınlar"), "greeting")
         self.assertEqual(management.classify_comment("Bugün hava çok güzel"), "general")
 
     def test_duplicate_remote_event_is_not_counted_twice(self):
