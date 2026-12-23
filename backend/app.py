@@ -17,6 +17,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+import management
+
 
 def _load_local_env() -> None:
     """Load backend/.env without overriding variables already set by the shell."""
@@ -77,6 +79,7 @@ async def publish(kind: str, payload: dict[str, Any]) -> None:
     last_event_id = max(int(time.time() * 1000), last_event_id + 1)
     item = {"id": last_event_id, "type": kind, "ts": time.time(), **payload}
     events.append(item)
+    management.record_event(item)
     stale: list[WebSocket] = []
     for socket in tuple(clients):
         try:
@@ -220,7 +223,8 @@ async def lifespan(_: FastAPI):
     await _stop_client()
 
 
-app = FastAPI(title="Dualarin Fazileti LIVE AI Bridge", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Dualarin Fazileti LIVE AI Bridge", version="0.3.0", lifespan=lifespan)
+app.include_router(management.router)
 origins = [x.strip() for x in os.getenv(
     "LIVE_AI_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"
 ).split(",") if x.strip()]
