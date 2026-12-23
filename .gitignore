@@ -6,3 +6,8 @@ __pycache__/
 .venv/
 venv/
 *.log
+
+# Persistent local SQLite database (never commit viewer data)
+backend/data/*.sqlite3
+backend/data/*.sqlite3-wal
+backend/data/*.sqlite3-shm
