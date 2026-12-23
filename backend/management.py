@@ -88,7 +88,7 @@ def _normalize_comment(text: str) -> str:
 
 def _contains_term(value: str, term: str) -> bool:
     # Unicode-aware word boundaries prevent matches such as "amin" in "vitamin".
-    return re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", value) is not None
+    return re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", value) is not None
 
 
 def classify_comment(text: str) -> str:
