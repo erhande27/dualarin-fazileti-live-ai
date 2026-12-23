@@ -315,11 +315,19 @@ async def disconnect(x_api_key: str | None = Header(default=None)):
 
 
 @app.websocket("/ws")
-async def websocket_feed(socket: WebSocket, token: str = ""):
+async def websocket_feed(socket: WebSocket):
+    # Do not put the API key in the WebSocket URL: URLs may be retained in
+    # proxy/access logs. Receive it in the encrypted WebSocket message instead.
+    await socket.accept()
+    try:
+        auth_message = await asyncio.wait_for(socket.receive_json(), timeout=10)
+        token = auth_message.get("token", "") if isinstance(auth_message, dict) else ""
+    except (asyncio.TimeoutError, ValueError, WebSocketDisconnect):
+        await socket.close(code=1008)
+        return
     if not _authorized(token):
         await socket.close(code=1008)
         return
-    await socket.accept()
     clients.add(socket)
     try:
         await socket.send_json({"type": "snapshot", "status": state["status"], "events": list(events)})
