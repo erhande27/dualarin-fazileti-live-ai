@@ -47,7 +47,7 @@ class ManagementApiTests(unittest.TestCase):
         self.assertTrue(drafts[0]["draft"])
 
     def test_duplicate_remote_event_is_not_counted_twice(self):
-        event = {"id": 2002, "type": "comment", "ts": 1700000000,
+        event = {"id": 2002, "type": "comment", "ts": time.time(),
                  "user": "Ali", "comment": "Selam"}
         management.record_event(event)
         management.record_event(event)
@@ -56,8 +56,8 @@ class ManagementApiTests(unittest.TestCase):
         self.assertEqual(overview["pending_drafts"], 1)
 
     def test_follow_and_gift_reporting(self):
-        management.record_event({"id": 3001, "type": "follow", "ts": 1700000000, "user": "Mert"})
-        management.record_event({"id": 3002, "type": "gift", "ts": 1700000000,
+        management.record_event({"id": 3001, "type": "follow", "ts": time.time(), "user": "Mert"})
+        management.record_event({"id": 3002, "type": "gift", "ts": time.time(),
                                  "user": "Mert", "gift": "Rose", "quantity": 3})
         report = self.client.get("/api/management/reports?days=365", headers=self.headers)
         self.assertEqual(report.status_code, 200)
@@ -67,7 +67,7 @@ class ManagementApiTests(unittest.TestCase):
         self.assertEqual(report.json()["gifts"][0]["quantity"], 3)
 
     def test_prayer_and_draft_status_updates(self):
-        management.record_event({"id": 4001, "type": "comment", "ts": 1700000000,
+        management.record_event({"id": 4001, "type": "comment", "ts": time.time(),
                                  "user": "Zeynep", "comment": "Benim için dua edin"})
         prayer_id = self.client.get("/api/management/prayers", headers=self.headers).json()["items"][0]["id"]
         draft_id = self.client.get("/api/management/drafts", headers=self.headers).json()["items"][0]["id"]
@@ -93,7 +93,7 @@ class ManagementApiTests(unittest.TestCase):
         self.assertEqual(notes[0]["body"], "Yayın notu")
 
     def test_csv_export_contains_persisted_events(self):
-        management.record_event({"id": 5001, "type": "follow", "ts": 1700000000, "user": "Deniz"})
+        management.record_event({"id": 5001, "type": "follow", "ts": time.time(), "user": "Deniz"})
         response = self.client.get("/api/management/export.csv", headers=self.headers)
         self.assertEqual(response.status_code, 200)
         self.assertIn("follow", response.text)
