@@ -1,3 +1,4 @@
+import asyncio
 import os
 import unittest
 from fastapi.testclient import TestClient
@@ -39,6 +40,35 @@ class BridgeApiTests(unittest.TestCase):
 
     def test_disconnect_requires_key(self):
         self.assertEqual(self.client.post("/api/disconnect").status_code, 401)
+
+    def test_follow_event_is_recorded_and_returned_by_api(self):
+        from app import publish
+
+        asyncio.run(publish("follow", {"user": "Test İzleyici", "username": "testuser"}))
+        response = self.client.get(
+            "/api/events", headers={"X-API-Key": "test-secret"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["events"]), 1)
+        event = response.json()["events"][0]
+        self.assertEqual(event["type"], "follow")
+        self.assertEqual(event["user"], "Test İzleyici")
+        self.assertEqual(event["username"], "testuser")
+
+    def test_gift_event_is_recorded_and_returned_by_api(self):
+        from app import publish
+
+        asyncio.run(publish("gift", {"user": "Test İzleyici", "gift": "Rose", "quantity": 3}))
+        response = self.client.get(
+            "/api/events", headers={"X-API-Key": "test-secret"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["events"]), 1)
+        event = response.json()["events"][0]
+        self.assertEqual(event["type"], "gift")
+        self.assertEqual(event["user"], "Test İzleyici")
+        self.assertEqual(event["gift"], "Rose")
+        self.assertEqual(event["quantity"], 3)
 
 
 if __name__ == "__main__":
