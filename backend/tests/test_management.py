@@ -21,6 +21,25 @@ class ManagementApiTests(unittest.TestCase):
         self.client.close()
         self.tmp.cleanup()
 
+    def test_connection_context_closes_sqlite_handle(self):
+        db = management.connect()
+        with db:
+            db.execute("SELECT 1")
+        with self.assertRaises(Exception):
+            db.execute("SELECT 1")
+
+    def test_connection_context_rolls_back_and_closes_on_error(self):
+        db = management.connect()
+        with self.assertRaises(RuntimeError):
+            with db:
+                db.execute("INSERT INTO notes(body, created_at) VALUES(?, ?)", ("rollback-check", time.time()))
+                raise RuntimeError("force rollback")
+        with self.assertRaises(Exception):
+            db.execute("SELECT 1")
+        with management.connect() as check:
+            count = check.execute("SELECT COUNT(*) FROM notes WHERE body='rollback-check'").fetchone()[0]
+        self.assertEqual(count, 0)
+
     def test_auth_required_for_management_endpoints(self):
         response = self.client.get("/api/management/overview")
         self.assertEqual(response.status_code, 401)

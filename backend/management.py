@@ -29,12 +29,26 @@ PRAYER_TERMS = ("dua", "dua eder misiniz", "dua edin", "duanızı", "amin", "şi
 QUESTION_TERMS = ("?", "nasıl", "neden", "ne zaman", "hangi", "kaç", "kim", "nerede", "sahih mi", "kaynağı")
 GREETING_TERMS = ("selam", "merhaba", "hayırlı", "hoş geld")
 
+class ClosingConnection(sqlite3.Connection):
+    """SQLite connection that also closes after its transaction context exits."""
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
+
+
 def connect() -> sqlite3.Connection:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
-    db = sqlite3.connect(DB_PATH, timeout=15)
+    db = sqlite3.connect(DB_PATH, timeout=15, factory=ClosingConnection)
     db.row_factory = sqlite3.Row
-    db.execute("PRAGMA journal_mode=WAL")
-    db.execute("PRAGMA foreign_keys=ON")
+    try:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA foreign_keys=ON")
+    except Exception:
+        db.close()
+        raise
     return db
 
 def init_db() -> None:
