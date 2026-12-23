@@ -1,6 +1,6 @@
 # Duaların Fazileti LIVE AI — Yerel kurulum
 
-Bu sürüm, Android/Termux üzerinde çalışan yerel bir kontrol paneli ve salt-okunur TikTok LIVE köprüsüdür.
+Bu sürüm, Android/Termux üzerinde çalışan tek yönetim paneli, salt-okunur TikTok LIVE köprüsü ve SQLite tabanlı kalıcı kayıt katmanıdır.
 
 ## Tek seferlik Termux kurulumu
 
@@ -44,18 +44,33 @@ Sağlık kontrolü: `http://127.0.0.1:8000/health`. API anahtarı gerektirmeyen 
 ## Dahil olan özellikler
 
 - Gerçek LIVE yorum, takip ve hediye olaylarını alma (TikTokLive kütüphanesi desteklediği sürece).
-- Son 500 olayı bellekte tutma; sunucu yeniden başlarsa olay geçmişi sıfırlanır.
+- Bütün yorum, takip, hediye ve bağlantı olaylarını SQLite veritabanına kalıcı kaydetme; son 500 olay ayrıca hızlı canlı akış belleğinde tutulur.
+- Yorumları dua isteği, soru, selamlama veya genel yorum olarak otomatik sınıflandırma.
+- Dua isteklerini ayrı kuyrukta tutma; beklemede / yanıtlandı / arşivlendi durumlarını yönetme.
+- Her yorum için yanıt taslağı oluşturma; düzenleme, onaylama ve kapatma. Onaylama TikTok'a mesaj göndermez.
+- Kaynak bağlantılı Kur'an ve hadis içerik kütüphanesi.
+- Takip ve hediye sayımları, hediye türü/miktarı dökümü ve tarih aralıklı raporlar.
+- Olay geçmişini CSV olarak dışa aktarma ve yayın notlarını sunucu veritabanında saklama.
 - Hediye serilerinin ara olaylarını saymama.
 - Bağlantı kesilince 2 saniyeden başlayıp en fazla 30 saniyeye çıkan artan aralıklarla otomatik yeniden bağlanma denemesi.
 - Yerel panelde bağlantı durumu, olay akışı ve sayaçlar.
-- Olay imleci tarayıcıda saklanır; sayfa yenilenince eski olaylar tekrar sayılmaz.
+- Sayaçlar ve raporlar sunucudaki kalıcı olay kayıtlarından hesaplanır; sayfa yenilemesi sayaçları sıfırlamaz.
 - API anahtarı panel belleğinde tutulur; HTML'ye veya localStorage'a yazılmaz.
+
+## Kalıcı veri ve yönetim API'si
+
+- Varsayılan veritabanı: `backend/data/live_ai.sqlite3` (SQLite WAL). `LIVE_AI_DB_PATH` ile başka bir yol belirlenebilir.
+- Veritabanı, olay geçmişi, dua kuyruğu, yanıt taslakları ve yayın notlarını saklar. `.gitignore` veritabanı ve WAL dosyalarının Git'e girmesini engeller.
+- Panel bölümleri: Canlı akış, Dua istekleri, Yanıt taslakları, Kaynak kütüphanesi, Raporlar / CSV dışa aktarma.
+- API: `/api/management/overview`, `/prayers`, `/drafts`, `/content`, `/reports`, `/notes`, `/export.csv` (tam yollar `/api/management/...`). Tüm yönetim uçları `X-API-Key` ister.
+- Veritabanı dosyasını yayınlar arasında ayrıca yedekleyin. Telefon kaybolması/bozulmasına karşı SQLite tek başına yedekleme yerine geçmez.
 
 ## Sınırlar / canlı yayın öncesi kontrol
 
 - TikTokLive resmi TikTok API'si değildir; TikTok'un Webcast protokolü değişirse bağlantı bozulabilir.
 - İzleyici sayısı bu köprüde mevcut değildir.
-- Bu sürüm yorumları otomatik yanıtlamaz, sohbet mesajı göndermez, moderasyon yapmaz, hediye karşılığı işlem gerçekleştirmez.
+- Bu sürüm yorumları otomatik yanıtlamaz, sohbet mesajı göndermez, TikTok moderasyonu yapmaz, hediye karşılığı işlem gerçekleştirmez. Taslak onayı yalnızca paneldeki taslak durumunu değiştirir.
+- Dua isteği sınıflandırması anahtar kelime tabanlı ilk ayrımdır; yanlış pozitif/negatif olabilir ve insan kontrolü gerektirir.
 - Gerçek takip ve hediye olayları mutlaka ikinci bir hesaptan test yayınıyla doğrulanmalıdır. Otomatik testler gerçek TikTok sunucusunu veya Android'in arka plan davranışını simüle etmez.
 - Yayın hesabının kullanıcı adı doğru olmalı ve hesap test sırasında gerçekten LIVE olmalıdır.
 
