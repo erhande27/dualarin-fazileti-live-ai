@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import management
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 os.environ["LIVE_AI_API_KEY"] = "test-secret"
 import app as app_module
@@ -122,6 +123,19 @@ class BridgeApiTests(unittest.TestCase):
 
     def test_disconnect_requires_key(self):
         self.assertEqual(self.client.post("/api/disconnect").status_code, 401)
+
+    def test_websocket_rejects_invalid_first_message_token(self):
+        with self.client.websocket_connect("/ws") as websocket:
+            websocket.send_json({"token": "wrong-secret"})
+            with self.assertRaises(WebSocketDisconnect) as closed:
+                websocket.receive_json()
+            self.assertEqual(closed.exception.code, 1008)
+
+    def test_websocket_authenticates_token_in_first_message(self):
+        with self.client.websocket_connect("/ws") as websocket:
+            websocket.send_json({"token": "test-secret"})
+            snapshot = websocket.receive_json()
+            self.assertEqual(snapshot["type"], "snapshot")
 
     def test_event_ids_are_strictly_increasing(self):
         from app import publish
