@@ -72,11 +72,10 @@ def fake_tiktok_modules():
 class BridgeApiTests(unittest.TestCase):
     def setUp(self):
         events.clear()
-        state.update(status="idle", username=None, connected_at=None, last_error=None)
+        state.update(status="idle", username=None, connected_at=None, last_error=None, reconnect_attempt=0)
         app_module.tiktok_client = None
         app_module.reconnect_task = None
         app_module.desired_username = None
-        app_module.tiktok_client = None
         self.client = TestClient(app)
 
     def tearDown(self):
@@ -115,6 +114,12 @@ class BridgeApiTests(unittest.TestCase):
 
     def test_disconnect_requires_key(self):
         self.assertEqual(self.client.post("/api/disconnect").status_code, 401)
+
+    def test_event_ids_are_strictly_increasing(self):
+        from app import publish
+        asyncio.run(publish("comment", {"comment": "bir"}))
+        asyncio.run(publish("comment", {"comment": "iki"}))
+        self.assertGreater(events[-1]["id"], events[-2]["id"])
 
     def test_follow_event_is_recorded_and_returned_by_api(self):
         from app import publish
@@ -209,7 +214,7 @@ class BridgeApiTests(unittest.TestCase):
         self.assertEqual(gift_events[0]["user"], "Test İzleyici")
         self.assertEqual(gift_events[0]["gift"], "Rose")
         self.assertEqual(gift_events[0]["quantity"], 3)
-        asyncio.run(app_module._stop_client())
+        self.client.post("/api/disconnect", headers={"X-API-Key": "test-secret"})
 
 
 if __name__ == "__main__":
