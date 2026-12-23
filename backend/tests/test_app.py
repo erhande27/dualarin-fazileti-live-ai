@@ -4,7 +4,9 @@ import types
 from types import SimpleNamespace
 from unittest.mock import patch
 import os
+import tempfile
 import unittest
+import management
 from fastapi.testclient import TestClient
 
 os.environ["LIVE_AI_API_KEY"] = "test-secret"
@@ -71,6 +73,10 @@ def fake_tiktok_modules():
 
 class BridgeApiTests(unittest.TestCase):
     def setUp(self):
+        self.original_db_path = management.DB_PATH
+        self.tmp = tempfile.TemporaryDirectory()
+        management.DB_PATH = os.path.join(self.tmp.name, "bridge-test.sqlite3")
+        management.init_db()
         events.clear()
         state.update(status="idle", username=None, connected_at=None, last_error=None, reconnect_attempt=0)
         app_module.tiktok_client = None
@@ -81,6 +87,8 @@ class BridgeApiTests(unittest.TestCase):
     def tearDown(self):
         self.client.post("/api/disconnect", headers={"X-API-Key": "test-secret"})
         self.client.close()
+        management.DB_PATH = self.original_db_path
+        self.tmp.cleanup()
 
     def test_dashboard_is_served_locally(self):
         response = self.client.get("/")
@@ -120,6 +128,33 @@ class BridgeApiTests(unittest.TestCase):
         asyncio.run(publish("comment", {"comment": "bir"}))
         asyncio.run(publish("comment", {"comment": "iki"}))
         self.assertGreater(events[-1]["id"], events[-2]["id"])
+
+    def test_event_feed_reads_persisted_history_after_memory_buffer_is_cleared(self):
+        from app import publish
+
+        asyncio.run(publish("comment", {
+            "user": "Kalıcı İzleyici",
+            "username": "kalici",
+            "comment": "Annem için dua eder misiniz?"
+        }))
+        events.clear()
+
+        response = self.client.get(
+            "/api/events?since=0&limit=25",
+            headers={"X-API-Key": "test-secret"},
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["source"], "sqlite")
+        self.assertEqual(len(body["events"]), 1)
+        self.assertEqual(body["events"][0]["user"], "Kalıcı İzleyici")
+        self.assertEqual(body["events"][0]["category"], "prayer")
+        self.assertGreater(body["next_since"], 0)
+
+    def test_event_feed_rejects_invalid_cursor_and_limit(self):
+        headers = {"X-API-Key": "test-secret"}
+        self.assertEqual(self.client.get("/api/events?since=-1", headers=headers).status_code, 422)
+        self.assertEqual(self.client.get("/api/events?limit=501", headers=headers).status_code, 422)
 
     def test_follow_event_is_recorded_and_returned_by_api(self):
         from app import publish
