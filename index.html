@@ -27,7 +27,8 @@ function openLiveSocket(){
  if(!key||!window.WebSocket)return;
  if(liveSocket){try{liveSocket.close()}catch(e){}}
  var scheme=location.protocol==="https:"?"wss":"ws";
- liveSocket=new WebSocket(scheme+"://"+location.host+"/ws?token="+encodeURIComponent(key));
+ liveSocket=new WebSocket(scheme+"://"+location.host+"/ws");
+ liveSocket.onopen=function(){if(liveSocket&&liveSocket.readyState===WebSocket.OPEN)liveSocket.send(JSON.stringify({token:key}))};
  liveSocket.onmessage=function(ev){try{var message=JSON.parse(ev.data);if(message.type==="snapshot"||message.type)scheduleRefresh()}catch(e){}};
  liveSocket.onclose=function(){if(key)setTimeout(openLiveSocket,5000)};
  liveSocket.onerror=function(){try{liveSocket.close()}catch(e){}};
