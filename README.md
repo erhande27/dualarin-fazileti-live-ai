@@ -1,6 +1,8 @@
 # Duaların Fazileti LIVE AI
 
-Android/Termux için yerel kontrol paneli ve salt-okunur TikTok LIVE olay köprüsü.
+Android/Termux için tek yönetim paneli, salt-okunur TikTok LIVE olay köprüsü ve kalıcı SQLite kayıt sistemi.
+
+Panel; canlı yorumları sınıflandırır, dua isteklerini ayrı kuyruğa alır, kaynak bağlantılı içerik sunar, yanıt taslakları üretir, takip/hediye raporları hazırlar ve olay geçmişini CSV dışa aktarır. Taslaklar otomatik olarak TikTok'a gönderilmez.
 
 ## Hızlı başlangıç
 
