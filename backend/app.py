@@ -13,6 +13,7 @@ from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 def _load_local_env() -> None:
@@ -118,6 +119,13 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-API-Key"],
 )
+
+
+@app.get("/")
+async def dashboard():
+    """Serve the dashboard locally; the API secret stays out of the HTML."""
+    page = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "index.html"))
+    return FileResponse(page, media_type="text/html")
 
 
 @app.get("/health")
