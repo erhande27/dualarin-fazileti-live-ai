@@ -8,6 +8,7 @@ import os
 import re
 import sqlite3
 import time
+import unicodedata
 from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Query
@@ -80,13 +81,23 @@ def init_db() -> None:
 def _table_exists(db: sqlite3.Connection, name: str) -> bool:
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
 
+def _normalize_comment(text: str) -> str:
+    value = unicodedata.normalize("NFKC", str(text or "")).casefold()
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _contains_term(value: str, term: str) -> bool:
+    # Unicode-aware word boundaries prevent matches such as "amin" in "vitamin".
+    return re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", value) is not None
+
+
 def classify_comment(text: str) -> str:
-    value = re.sub(r"\s+", " ", text.lower()).strip()
-    if any(term in value for term in PRAYER_TERMS):
+    value = _normalize_comment(text)
+    if any(_contains_term(value, term) for term in PRAYER_TERMS):
         return "prayer"
-    if any(term in value for term in QUESTION_TERMS):
+    if any(_contains_term(value, term) for term in QUESTION_TERMS):
         return "question"
-    if any(term in value for term in GREETING_TERMS):
+    if any(_contains_term(value, term) for term in GREETING_TERMS):
         return "greeting"
     return "general"
 
@@ -120,6 +131,32 @@ def record_event(item: dict[str, Any]) -> None:
                 db.execute("""INSERT INTO prayers(event_id,user,username,text,created_at,updated_at)
                   VALUES(?,?,?,?,?,?)""", (event_id,user,username,comment,now,now))
         db.commit()
+
+def list_persisted_events(since: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+    """Return durable events after the caller's remote event-id cursor."""
+    init_db()
+    cursor = max(0, int(since))
+    page_size = max(1, min(int(limit), 500))
+    with connect() as db:
+        rows = db.execute(
+            """SELECT remote_id, type, ts, payload, category
+               FROM events
+               WHERE remote_id IS NOT NULL AND remote_id > ?
+               ORDER BY remote_id ASC LIMIT ?""",
+            (cursor, page_size),
+        ).fetchall()
+    result: list[dict[str, Any]] = []
+    for row in rows:
+        item = json.loads(row["payload"])
+        item.update({
+            "id": row["remote_id"],
+            "type": row["type"],
+            "ts": row["ts"],
+            "category": row["category"],
+        })
+        result.append(item)
+    return result
+
 
 def _auth(x_api_key: str | None) -> None:
     expected = os.getenv("LIVE_AI_API_KEY", "").strip()
