@@ -1,0 +1,8 @@
+# Local secrets and runtime files
+.env
+backend/.env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.log
