@@ -21,18 +21,19 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-3. Set a private random API key and start the local bridge:
+3. Create a persistent private key file and start the local bridge (the app reads backend/.env automatically):
 
 ```sh
-export LIVE_AI_API_KEY="replace-with-a-long-random-secret"
-export LIVE_AI_ALLOWED_ORIGINS="http://127.0.0.1:8000"
-python -m uvicorn app:app --host 127.0.0.1 --port 8787
+python -c "import secrets,pathlib; p=pathlib.Path('.env'); p.write_text('LIVE_AI_API_KEY='+secrets.token_urlsafe(48)+'\\nLIVE_AI_ALLOWED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000\\n'); p.chmod(0o600)"
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
+
+Keep `backend/.env` private. It is excluded from Git by the repository `.gitignore`. Do not paste its contents into chat.
 
 4. In a second Termux session, verify the service:
 
 ```sh
-curl http://127.0.0.1:8787/health
+curl http://127.0.0.1:8000/health
 ```
 
 The expected response contains `"ok":true`. Keep the bridge session running. Android may stop background processes to save battery; set Termux battery usage to unrestricted and keep Termux in the foreground during the first test.
