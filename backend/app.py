@@ -41,7 +41,7 @@ def _load_local_env() -> None:
 
 _load_local_env()
 API_KEY = os.getenv("LIVE_AI_API_KEY", "").strip()
-from management import router as management_router, record_event, init_db
+from management import router as management_router, record_event, init_db, list_persisted_events
 MAX_EVENTS = 500
 RECONNECT_INITIAL_SECONDS = 2
 RECONNECT_MAX_SECONDS = 30
@@ -260,10 +260,21 @@ async def get_status(x_api_key: str | None = Header(default=None)):
 
 
 @app.get("/api/events")
-async def get_events(since: int = 0, x_api_key: str | None = Header(default=None)):
+async def get_events(
+    since: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
+    x_api_key: str | None = Header(default=None),
+):
     if not _authorized(x_api_key):
         raise HTTPException(status_code=401, detail="Invalid or missing LIVE_AI_API_KEY")
-    return {"events": [e for e in events if e["id"] > since], "buffer_limit": MAX_EVENTS}
+    items = list_persisted_events(since=since, limit=limit)
+    next_since = items[-1]["id"] if items else since
+    return {
+        "events": items,
+        "buffer_limit": MAX_EVENTS,
+        "next_since": next_since,
+        "source": "sqlite",
+    }
 
 
 @app.post("/api/connect")
