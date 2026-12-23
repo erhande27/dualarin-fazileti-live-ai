@@ -16,7 +16,6 @@ from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconne
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from management import router as management_router, record_event, init_db
 
 
 def _load_local_env() -> None:
@@ -42,6 +41,7 @@ def _load_local_env() -> None:
 
 _load_local_env()
 API_KEY = os.getenv("LIVE_AI_API_KEY", "").strip()
+from management import router as management_router, record_event, init_db
 MAX_EVENTS = 500
 RECONNECT_INITIAL_SECONDS = 2
 RECONNECT_MAX_SECONDS = 30
