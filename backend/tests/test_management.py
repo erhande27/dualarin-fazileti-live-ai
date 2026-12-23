@@ -1,5 +1,6 @@
 import os
 import tempfile
+import time
 import unittest
 from fastapi.testclient import TestClient
 
@@ -26,7 +27,7 @@ class ManagementApiTests(unittest.TestCase):
 
     def test_comment_is_persisted_classified_and_creates_prayer_and_draft(self):
         management.record_event({
-            "id": 1001, "type": "comment", "ts": 1700000000,
+            "id": 1001, "type": "comment", "ts": time.time(),
             "user": "Ayşe", "username": "ayse", "comment": "Annem için dua eder misiniz?"
         })
         overview = self.client.get("/api/management/overview", headers=self.headers)
