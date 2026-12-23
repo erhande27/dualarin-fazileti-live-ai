@@ -41,6 +41,7 @@ def _load_local_env() -> None:
 
 _load_local_env()
 API_KEY = os.getenv("LIVE_AI_API_KEY", "").strip()
+from management import router as management_router, record_event, init_db
 MAX_EVENTS = 500
 RECONNECT_INITIAL_SECONDS = 2
 RECONNECT_MAX_SECONDS = 30
@@ -77,6 +78,10 @@ async def publish(kind: str, payload: dict[str, Any]) -> None:
     last_event_id = max(int(time.time() * 1000), last_event_id + 1)
     item = {"id": last_event_id, "type": kind, "ts": time.time(), **payload}
     events.append(item)
+    try:
+        record_event(item)
+    except Exception as exc:
+        state.update(last_error=f"Persistence error: {_clean(exc, 180)}")
     stale: list[WebSocket] = []
     for socket in tuple(clients):
         try:
@@ -220,7 +225,9 @@ async def lifespan(_: FastAPI):
     await _stop_client()
 
 
-app = FastAPI(title="Dualarin Fazileti LIVE AI Bridge", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Dualarin Fazileti LIVE AI Bridge", version="0.3.0", lifespan=lifespan)
+app.include_router(management_router)
+init_db()
 origins = [x.strip() for x in os.getenv(
     "LIVE_AI_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"
 ).split(",") if x.strip()]
@@ -228,7 +235,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-Type", "X-API-Key"],
 )
 
@@ -241,7 +248,7 @@ async def dashboard():
 
 @app.get("/health")
 async def health():
-    return {"ok": True, "service": "dualari-live-bridge", "version": "0.2.0"}
+    return {"ok": True, "service": "dualari-live-bridge", "version": "0.3.0", "management": True, "persistent_storage": True}
 
 
 @app.get("/api/status")
