@@ -15,6 +15,30 @@ from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconne
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+def _load_local_env() -> None:
+    """Load backend/.env without overriding variables already set by the shell."""
+    env_path = os.path.join(os.path.dirname(__file__), ".env")
+    if not os.path.isfile(env_path):
+        return
+    try:
+        with open(env_path, "r", encoding="utf-8") as env_file:
+            for raw_line in env_file:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                name, value = line.split("=", 1)
+                name = name.strip()
+                value = value.strip()
+                if value[:1] == value[-1:] and value[:1] in ("'", '"') and len(value) >= 2:
+                    value = value[1:-1]
+                if name and name not in os.environ:
+                    os.environ[name] = value
+    except OSError:
+        # Keep startup deterministic; a missing/unreadable .env leaves auth disabled.
+        return
+
+
+_load_local_env()
 API_KEY = os.getenv("LIVE_AI_API_KEY", "").strip()
 MAX_EVENTS = 500
 events: deque[dict[str, Any]] = deque(maxlen=MAX_EVENTS)
