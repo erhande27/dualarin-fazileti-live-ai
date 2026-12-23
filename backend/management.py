@@ -210,6 +210,14 @@ def save_note(body: NoteCreate, x_api_key: str | None = Header(default=None)):
         db.commit()
         return {"ok":True,"id":cur.lastrowid}
 
+@router.get("/notes")
+def list_notes(limit: int = 100, x_api_key: str | None = Header(default=None)):
+    _auth(x_api_key); init_db()
+    limit = max(1, min(limit, 500))
+    with connect() as db:
+        rows = db.execute("SELECT id,body,created_at FROM notes ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
 @router.get("/export.csv")
 def export_csv(x_api_key: str | None = Header(default=None)):
     _auth(x_api_key); init_db()
