@@ -1,24 +1,24 @@
-# Duaların Fazileti LIVE AI — Başlangıç Prototipi
+# Duaların Fazileti LIVE AI
 
-Android ve bilgisayar tarayıcılarında açılabilen tek sayfalık kontrol paneli.
+Android/Termux için yerel kontrol paneli ve salt-okunur TikTok LIVE olay köprüsü.
 
-## Çalıştırma
-1. GitHub Pages etkinleştirildikten sonra sitenin bağlantısını Chrome'da açın.
-2. Bu ilk sürüm cihazlar arasında veri senkronizasyonu yapmaz; kayıtlar tarayıcıda yerel tutulur.
+## Hızlı başlangıç
 
-## Mevcut özellikler
-- Dört modüllü panel iskeleti
-- Demo yorum girdisi ve yanıt önerileri
-- Dua isteklerini yerel tarayıcıda saklama
-- Dua metni seçimi ve tarayıcı tabanlı Türkçe seslendirme
-- Yayın notlarını yerel olarak saklama
+```sh
+pkg update -y && pkg upgrade -y
+pkg install -y git python
+git clone -b feature/turnkey-live-ai https://github.com/erhande27/dualarin-fazileti-live-ai.git
+cd dualarin-fazileti-live-ai/backend
+bash setup-termux.sh
+bash start-termux.sh
+```
 
-## Henüz yapılmayanlar
-- TikTok LIVE'a gerçek zamanlı bağlantı
-- Gerçek izleyici, yorum, takip ve hediye olayları
-- Otomatik TikTok sohbet mesajı gönderimi
-- Cihazlar arası senkronizasyon / kullanıcı girişi
-- Kaynak denetimli geniş dua ve hadis kütüphanesi
+Sonra telefondaki tarayıcıdan **http://127.0.0.1:8000/** adresini açın. Detaylı kurulum, güvenlik, Android pil ayarları ve test adımları için [backend/README.md](backend/README.md) dosyasına bakın.
 
-## Güvenlik
-Prototip TikTok hesabına giriş yapmaz. Hesap şifresi veya oturum çerezi bu panele girilmemelidir. Demo değerleri gerçek yayın verisi değildir.
+## Güvenlik ve kapsam
+
+- TikTok parolası, oturum çerezi veya doğrulama kodu istenmez.
+- Köprü salt-okunurdur; otomatik yorum göndermez ve moderasyon yapmaz.
+- API anahtarı `backend/.env` içinde tutulur; Git'e eklenmez.
+- TikTokLive resmi olmayan bir kütüphanedir; bağlantı sürekliliği garanti edilemez.
+- Gerçek takip/hediye ve Android arka plan testleri gerçek yayın üzerinde tamamlanmadan sistem üretim için tam doğrulanmış sayılmaz.
