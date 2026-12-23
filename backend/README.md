@@ -33,6 +33,26 @@ Aynı telefonda Chrome'u açıp `http://127.0.0.1:8000/` adresine gidin. Panelde
 
 Sağlık kontrolü: `http://127.0.0.1:8000/health`. API anahtarı gerektirmeyen tek endpoint budur.
 
+## Uzak erişim — Cloudflare Quick Tunnel (geçici)
+
+İkinci bir Termux oturumunda, yerel API sunucusu çalışır durumda kalsın ve şu komutu çalıştırın:
+
+```sh
+pkg install -y cloudflared
+cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
+```
+
+Komutun verdiği `https://....trycloudflare.com` adresini başka cihazdaki tarayıcıda açın. Tunnel oturumu açık kaldığı sürece adres çalışır; oturum kapanırsa veya tünel yeniden oluşturulursa adres değişebilir. Bu, üretim için garantili bir barındırma yöntemi değildir.
+
+Kontrol sırası:
+
+1. Telefonda `curl -i http://127.0.0.1:8000/health` sonucu `200 OK` olmalı.
+2. Başka cihazda `https://....trycloudflare.com/health` açıldığında JSON içinde `"ok": true` görünmeli.
+3. Ardından kök adresi açıp API anahtarını panelde girin. Anahtarı sohbet, URL veya ekran görüntüsüyle paylaşmayın.
+4. Panel açılıyor ama veri gelmiyorsa tarayıcı geliştirici konsolundaki ağ hatasını ve Tunnel oturumundaki ilgili hata satırını inceleyin.
+
+Cloudflare Quick Tunnel adresi herkese açık bir URL'dir. Yönetim uçları API anahtarıyla korunur; yine de anahtarı yalnızca güvendiğiniz cihazlarda kullanın. Kalıcı/üretim kullanımı için Cloudflare hesabına bağlı, erişim politikasıyla korunan Named Tunnel tercih edin. Uygulama portunu doğrudan internete açmayın.
+
 ## Android'in arka plan sınırları
 
 - Android Ayarlar → Uygulamalar → Termux → Pil bölümünde **Kısıtlanmamış / Unrestricted** seçin.
