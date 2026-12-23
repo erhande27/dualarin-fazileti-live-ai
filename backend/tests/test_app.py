@@ -74,8 +74,19 @@ class BridgeApiTests(unittest.TestCase):
         events.clear()
         state.update(status="idle", username=None, connected_at=None, last_error=None)
         app_module.tiktok_client = None
-        app_module.tiktok_task = None
+        app_module.reconnect_task = None
+        app_module.desired_username = None
+        app_module.tiktok_client = None
         self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.post("/api/disconnect", headers={"X-API-Key": "test-secret"})
+        self.client.close()
+
+    def test_dashboard_is_served_locally(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Duaların Fazileti", response.text)
 
     def test_health_is_public(self):
         response = self.client.get("/health")
@@ -158,7 +169,7 @@ class BridgeApiTests(unittest.TestCase):
         self.assertEqual(len(follow_events), 1)
         self.assertEqual(follow_events[0]["user"], "Test İzleyici")
         self.assertEqual(follow_events[0]["username"], "testuser")
-        asyncio.run(app_module._stop_client())
+        self.client.post("/api/disconnect", headers={"X-API-Key": "test-secret"})
 
     def test_real_gift_listener_and_streak_filter_with_fake_client(self):
         with patch.dict(sys.modules, fake_tiktok_modules()):
