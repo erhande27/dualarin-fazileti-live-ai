@@ -95,7 +95,9 @@ def classify_comment(text: str) -> str:
     value = _normalize_comment(text)
     if any(_contains_term(value, term) for term in PRAYER_TERMS):
         return "prayer"
-    if any(_contains_term(value, term) for term in QUESTION_TERMS):
+    if "?" in value or any(
+        _contains_term(value, term) for term in QUESTION_TERMS if term != "?"
+    ):
         return "question"
     if any(_contains_term(value, term) for term in GREETING_TERMS):
         return "greeting"
