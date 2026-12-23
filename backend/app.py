@@ -45,6 +45,7 @@ MAX_EVENTS = 500
 RECONNECT_INITIAL_SECONDS = 2
 RECONNECT_MAX_SECONDS = 30
 events: deque[dict[str, Any]] = deque(maxlen=MAX_EVENTS)
+last_event_id = 0
 clients: set[WebSocket] = set()
 state: dict[str, Any] = {
     "status": "idle",
@@ -72,7 +73,9 @@ def _clean(value: Any, limit: int = 300) -> str:
 
 
 async def publish(kind: str, payload: dict[str, Any]) -> None:
-    item = {"id": int(time.time() * 1000), "type": kind, "ts": time.time(), **payload}
+    global last_event_id
+    last_event_id = max(int(time.time() * 1000), last_event_id + 1)
+    item = {"id": last_event_id, "type": kind, "ts": time.time(), **payload}
     events.append(item)
     stale: list[WebSocket] = []
     for socket in tuple(clients):
