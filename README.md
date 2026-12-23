@@ -7,7 +7,7 @@ Android/Termux için yerel kontrol paneli ve salt-okunur TikTok LIVE olay köpr�
 ```sh
 pkg update -y && pkg upgrade -y
 pkg install -y git python
-git clone -b feature/turnkey-live-ai https://github.com/erhande27/dualarin-fazileti-live-ai.git
+git clone https://github.com/erhande27/dualarin-fazileti-live-ai.git
 cd dualarin-fazileti-live-ai/backend
 bash setup-termux.sh
 bash start-termux.sh
